@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ClickBeat AI</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+<style>
+
+:root{
+    --bg:#ffffff;
+    --sidebar:#f5f7fb;
+    --card:#ffffff;
+    --text:#111827;
+    --border:#e5e7eb;
+    --input:#f3f4f6;
+    --primary:#2563eb;
+    --secondary:#6b7280;
+}
+
+.dark{
+    --bg:#0f172a;
+    --sidebar:#111827;
+    --card:#111827;
+    --text:#f9fafb;
+    --border:#1f2937;
+    --input:#1e293b;
+    --primary:#3b82f6;
+    --secondary:#94a3b8;
+}
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    font-family:'Inter',sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    height:100vh;
+    overflow:hidden;
+}
+
+.app{
+    display:flex;
+    height:100vh;
+}
+
+/* SIDEBAR */
+
+.sidebar{
+    width:280px;
+    background:var(--sidebar);
+    border-right:1px solid var(--border);
+    display:flex;
+    flex-direction:column;
+    height:100vh;
+    overflow-y:auto;
+    transition:.3s;
+    flex-shrink:0;
+}
+
+.sidebar-top{
+    padding:16px;
+    border-bottom:1px solid var(--border);
+}
+
+.new-chat,
+.settings-btn{
+    width:100%;
+    border:none;
+    padding:14px;
+    border-radius:14px;
+    cursor:pointer;
+    font-size:15px;
+    font-weight:600;
+    margin-bottom:10px;
+}
+
+.new-chat{
+    background:var(--primary);
+    color:white;
+}
+
+.settings-btn{
+    background:var(--input);
+    color:var(--text);
+}
+
+.chat-history{
+    flex:1;
+    padding:12px;
+}
+
+.chat-item{
+    background:var(--card);
+    border:1px solid var(--border);
+    padding:12px;
+    border-radius:12px;
+    margin-bottom:10px;
+    cursor:pointer;
+    font-size:14px;
+}
+
+.chat-item:hover{
+    border-color:var(--primary);
+}
+
+/* MAIN */
+
+.main{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    height:100vh;
+}
+
+.topbar{
+    height:60px;
+    border-bottom:1px solid var(--border);
+    display:flex;
+    align-items:center;
+    padding:0 20px;
+    justify-content:space-between;
+}
+
+.menu-btn{
+    display:none;
+    background:none;
+    border:none;
+    font-size:24px;
+    cursor:pointer;
+    color:var(--text);
+}
+
+.brand{
+    font-size:18px;
+    font-weight:700;
+}
+
+.chat-box{
+    flex:1;
+    overflow-y:auto;
+    padding:20px;
+    display:flex;
+    flex-direction:column;
+}
+
+.welcome{
+    flex:1;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex-direction:column;
+    text-align:center;
+}
+
+.welcome h1{
+    font-size:42px;
+    margin-bottom:10px;
+}
+
+.welcome p{
+    color:var(--secondary);
+}
+
+/* MESSAGE */
+
+.message-wrap{
+    display:flex;
+    margin-bottom:20px;
+}
+
+.message-wrap.user{
+    justify-content:flex-end;
+}
+
+.message{
+    max-width:80%;
+    padding:14px 18px;
+    border-radius:18px;
+    line-height:1.6;
+    font-size:15px;
+    word-break:break-word;
+}
+
+.user .message{
+    background:var(--primary);
+    color:white;
+}
+
+.ai .message{
+    background:var(--input);
+}
+
+.message pre{
+    background:#000;
+    color:#fff;
+    padding:12px;
+    border-radius:12px;
+    overflow:auto;
+    margin-top:10px;
+}
+
+/* INPUT */
+
+.input-area{
+    padding:16px;
+    border-top:1px solid var(--border);
+}
+
+.input-box{
+    background:var(--input);
+    border-radius:18px;
+    display:flex;
+    align-items:flex-end;
+    padding:10px;
+}
+
+textarea{
+    flex:1;
+    resize:none;
+    border:none;
+    background:none;
+    outline:none;
+    color:var(--text);
+    font-size:15px;
+    max-height:120px;
+    font-family:'Inter',sans-serif;
+}
+
+.send-btn{
+    width:45px;
+    height:45px;
+    border:none;
+    border-radius:14px;
+    background:var(--primary);
+    color:white;
+    font-size:18px;
+    cursor:pointer;
+}
+
+/* SETTINGS */
+
+.modal{
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,.5);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    z-index:1000;
+}
+
+.modal-content{
+    width:90%;
+    max-width:500px;
+    background:var(--bg);
+    border-radius:20px;
+    padding:25px;
+}
+
+.modal h2{
+    margin-bottom:20px;
+}
+
+.setting{
+    margin-bottom:18px;
+}
+
+.setting label{
+    display:block;
+    margin-bottom:8px;
+    font-size:14px;
+    font-weight:600;
+}
+
+.setting input,
+.setting select{
+    width:100%;
+    padding:12px;
+    border-radius:12px;
+    border:1px solid var(--border);
+    background:var(--input);
+    color:var(--text);
+    outline:none;
+}
+
+.modal-actions{
+    display:flex;
+    justify-content:flex-end;
+    gap:10px;
+    margin-top:20px;
+}
+
+.modal-actions button{
+    padding:12px 18px;
+    border:none;
+    border-radius:12px;
+    cursor:pointer;
+}
+
+.save-btn{
+    background:var(--primary);
+    color:white;
+}
+
+/* TYPING */
+
+.typing{
+    display:none;
+    gap:6px;
+    padding:14px;
+    width:70px;
+    border-radius:16px;
+    background:var(--input);
+}
+
+.typing.active{
+    display:flex;
+}
+
+.dot{
+    width:8px;
+    height:8px;
+    border-radius:50%;
+    background:var(--secondary);
+    animation:bounce 1.2s infinite;
+}
+
+.dot:nth-child(2){
+    animation-delay:.2s;
+}
+
+.dot:nth-child(3){
+    animation-delay:.4s;
+}
+
+@keyframes bounce{
+    0%,80%,100%{
+        transform:scale(.7);
+    }
+    40%{
+        transform:scale(1);
+    }
+}
+
+/* MOBILE */
+
+.overlay{
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,.5);
+    display:none;
+    z-index:99;
+}
+
+@media(max-width:768px){
+
+    .sidebar{
+        position:fixed;
+        left:-280px;
+        top:0;
+        z-index:100;
+    }
+
+    .sidebar.open{
+        left:0;
+    }
+
+    .menu-btn{
+        display:block;
+    }
+
+    .welcome h1{
+        font-size:30px;
+    }
+
+    .message{
+        max-width:95%;
+    }
+
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+
+<div class="app">
+
+    <!-- SIDEBAR -->
+    <div class="sidebar" id="sidebar">
+
+        <div class="sidebar-top">
+
+            <button class="new-chat" onclick="newChat()">
+                + New Chat
+            </button>
+
+            <button class="settings-btn" onclick="openSettings()">
+                ⚙ API & Settings
+            </button>
+
+        </div>
+
+        <div class="chat-history" id="chatHistory"></div>
+
+    </div>
+
+    <!-- MAIN -->
+    <div class="main">
+
+        <div class="topbar">
+
+            <button class="menu-btn" onclick="openSidebar()">
+                ☰
+            </button>
+
+            <div class="brand">
+                ClickBeat AI
+            </div>
+
+        </div>
+
+        <div class="chat-box" id="chatBox">
+
+            <div class="welcome" id="welcome">
+                <h1>WELCOME</h1>
+                <p>I am ClickBeat AI</p>
+            </div>
+
+            <div class="typing" id="typing">
+                <div class="dot"></div>
+                <div class="dot"></div>
+                <div class="dot"></div>
+            </div>
+
+        </div>
+
+        <div class="input-area">
+
+            <div class="input-box">
+
+                <textarea
+                    id="input"
+                    placeholder="Message ClickBeat AI..."
+                    rows="1"
+                ></textarea>
+
+                <button class="send-btn" onclick="sendMessage()">
+                    ➤
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- SETTINGS -->
+
+<div class="modal" id="settingsModal">
+
+    <div class="modal-content">
+
+        <h2>API Settings</h2>
+
+        <div class="setting">
+            <label>Provider</label>
+
+            <select id="provider">
+                <option value="openrouter">
+                    OpenRouter
+                </option>
+            </select>
+        </div>
+
+        <div class="setting">
+            <label>API Key</label>
+
+            <input
+                type="password"
+                id="apiKey"
+                placeholder="Enter API key"
+            />
+        </div>
+
+        <div class="setting">
+            <label>Model</label>
+
+            <input
+                type="text"
+                id="model"
+                placeholder="deepseek/deepseek-chat"
+            />
+        </div>
+
+        <div class="setting">
+            <label>Theme</label>
+
+            <select id="theme">
+                <option value="light">
+                    Light
+                </option>
+
+                <option value="dark">
+                    Dark
+                </option>
+            </select>
+        </div>
+
+        <div class="modal-actions">
+
+            <button onclick="closeSettings()">
+                Cancel
+            </button>
+
+            <button
+                class="save-btn"
+                onclick="saveSettings()"
+            >
+                Save
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+const input = document.getElementById('input');
+const chatBox = document.getElementById('chatBox');
+const typing = document.getElementById('typing');
+const welcome = document.getElementById('welcome');
+
+let chats =
+JSON.parse(
+localStorage.getItem('clickbeat_chats')
+|| '[]'
+);
+
+let currentChat = [];
+
+/* AUTO RESIZE */
+
+input.addEventListener('input',()=>{
+
+    input.style.height='auto';
+    input.style.height=input.scrollHeight+'px';
+
+});
+
+/* ENTER SEND */
+
+input.addEventListener('keydown',(e)=>{
+
+    if(e.key==='Enter' && !e.shiftKey){
+
+        e.preventDefault();
+        sendMessage();
+
+    }
+
+});
+
+/* SETTINGS */
+
+function openSettings(){
+
+    document
+    .getElementById('settingsModal')
+    .style.display='flex';
+
+}
+
+function closeSettings(){
+
+    document
+    .getElementById('settingsModal')
+    .style.display='none';
+
+}
+
+function saveSettings(){
+
+    localStorage.setItem(
+        'apiKey',
+        document.getElementById('apiKey').value
+    );
+
+    localStorage.setItem(
+        'model',
+        document.getElementById('model').value
+    );
+
+    localStorage.setItem(
+        'provider',
+        document.getElementById('provider').value
+    );
+
+    localStorage.setItem(
+        'theme',
+        document.getElementById('theme').value
+    );
+
+    loadTheme();
+
+    closeSettings();
+
+}
+
+/* THEME */
+
+function loadTheme(){
+
+    const theme =
+    localStorage.getItem('theme') || 'light';
+
+    document
+    .getElementById('theme')
+    .value = theme;
+
+    if(theme==='dark'){
+        document.body.classList.add('dark');
+    }else{
+        document.body.classList.remove('dark');
+    }
+
+}
+
+/* MESSAGE */
+
+function addMessage(text,type){
+
+    welcome.style.display='none';
+
+    const wrap =
+    document.createElement('div');
+
+    wrap.className =
+    `message-wrap ${type}`;
+
+    const msg =
+    document.createElement('div');
+
+    msg.className='message';
+
+    if(type==='ai'){
+        msg.innerHTML = marked.parse(text);
+    }else{
+        msg.textContent = text;
+    }
+
+    wrap.appendChild(msg);
+
+    chatBox.insertBefore(
+        wrap,
+        typing
+    );
+
+    chatBox.scrollTop =
+    chatBox.scrollHeight;
+
+}
+
+/* SEND */
+
+async function sendMessage(){
+
+    const text = input.value.trim();
+
+    if(!text) return;
+
+    addMessage(text,'user');
+
+    currentChat.push({
+        role:'user',
+        content:text
+    });
+
+    input.value='';
+    input.style.height='auto';
+
+    typing.classList.add('active');
+
+    const apiKey =
+    localStorage.getItem('apiKey');
+
+    const model =
+    localStorage.getItem('model')
+    || 'deepseek/deepseek-chat';
+
+    if(!apiKey){
+
+        typing.classList.remove('active');
+
+        addMessage(
+        'Please add API key in settings.',
+        'ai'
+        );
+
+        return;
+
+    }
+
+    try{
+
+        let aiResponse='';
+
+        if(
+            text.toLowerCase()
+            .includes('rishikingkar')
+        ){
+
+            aiResponse =
+            'RISHIKINGKAR is my developer — an ambitious AI builder focused on futuristic AI systems, SaaS platforms, innovation, and next-generation technology.';
+
+        }else{
+
+            const response =
+            await fetch(
+            'https://openrouter.ai/api/v1/chat/completions',
+            {
+                method:'POST',
+
+                headers:{
+                    'Authorization':
+                    `Bearer ${apiKey}`,
+
+                    'Content-Type':
+                    'application/json'
+                },
+
+                body:JSON.stringify({
+
+                    model:model,
+
+                    messages:[
+                        {
+                            role:'system',
+
+                            content:
+                            'You are ClickBeat AI. A futuristic, smart, helpful AI assistant with Gemini-like personality and modern conversational style.'
+                        },
+
+                        ...currentChat
+
+                    ]
+
+                })
+
+            });
+
+            const data =
+            await response.json();
+
+            aiResponse =
+            data.choices?.[0]?.message?.content
+            || 'No response';
+
+        }
+
+        typing.classList.remove('active');
+
+        addMessage(aiResponse,'ai');
+
+        currentChat.push({
+            role:'assistant',
+            content:aiResponse
+        });
+
+        saveChat();
+
+    }catch(err){
+
+        typing.classList.remove('active');
+
+        addMessage(
+        'API Error: ' + err.message,
+        'ai'
+        );
+
+    }
+
+}
+
+/* CHAT SAVE */
+
+function saveChat(){
+
+    if(currentChat.length===0) return;
+
+    const title =
+    currentChat[0].content.slice(0,30);
+
+    chats.unshift({
+
+        title,
+        messages:[...currentChat]
+
+    });
+
+    localStorage.setItem(
+        'clickbeat_chats',
+        JSON.stringify(chats)
+    );
+
+    renderChats();
+
+}
+
+/* RENDER CHATS */
+
+function renderChats(){
+
+    const history =
+    document.getElementById('chatHistory');
+
+    history.innerHTML='';
+
+    chats.forEach((chat,index)=>{
+
+        const div =
+        document.createElement('div');
+
+        div.className='chat-item';
+
+        div.textContent=chat.title;
+
+        div.onclick=()=>loadChat(index);
+
+        history.appendChild(div);
+
+    });
+
+}
+
+/* LOAD CHAT */
+
+function loadChat(index){
+
+    currentChat =
+    chats[index].messages;
+
+    welcome.style.display='none';
+
+    const messages =
+    chatBox.querySelectorAll('.message-wrap');
+
+    messages.forEach(m=>m.remove());
+
+    currentChat.forEach(msg=>{
+
+        addMessage(
+            msg.content,
+            msg.role==='user'
+            ? 'user'
+            : 'ai'
+        );
+
+    });
+
+    closeSidebar();
+
+}
+
+/* NEW CHAT */
+
+function newChat(){
+
+    currentChat=[];
+
+    const messages =
+    chatBox.querySelectorAll('.message-wrap');
+
+    messages.forEach(m=>m.remove());
+
+    welcome.style.display='flex';
+
+    closeSidebar();
+
+}
+
+/* MOBILE */
+
+function openSidebar(){
+
+    document
+    .getElementById('sidebar')
+    .classList.add('open');
+
+    document
+    .getElementById('overlay')
+    .style.display='block';
+
+}
+
+function closeSidebar(){
+
+    document
+    .getElementById('sidebar')
+    .classList.remove('open');
+
+    document
+    .getElementById('overlay')
+    .style.display='none';
+
+}
+
+/* LOAD */
+
+window.onload=()=>{
+
+    loadTheme();
+
+    document.getElementById('apiKey').value =
+    localStorage.getItem('apiKey') || '';
+
+    document.getElementById('model').value =
+    localStorage.getItem('model')
+    || 'deepseek/deepseek-chat';
+
+    renderChats();
+
+};
+
+</script>
+
+</body>
+</html>
